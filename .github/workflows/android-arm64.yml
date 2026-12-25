@@ -1,0 +1,70 @@
+
+name: Scientist Slaughterhouse - Android ARM64
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-android:
+    name: Build Android ARM64
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android NDK
+        run: |
+          sdkmanager --install "ndk;27.2.12479018"
+          sdkmanager --licenses
+
+      - name: Configure Android ARM64
+        run: |
+          cmake -S . -B build \
+            -DCMAKE_TOOLCHAIN_FILE="$ANDROID_HOME/ndk/27.2.12479018/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM=android-21 \
+            -DANDROID_STL=c++_shared \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX="$GITHUB_WORKSPACE/dist" \
+            -DBUILD_CLIENT=ON \
+            -DBUILD_SERVER=ON \
+            -D64BIT=ON
+
+      - name: Compile game DLLs
+        run: |
+          cmake --build build --parallel 2
+
+      - name: Install compiled libraries
+        run: |
+          cmake --install build
+
+      - name: Check compiled libraries
+        run: |
+          echo "Searching for Android libraries..."
+          find dist -type f -name "*.so"
+          test -n "$(find dist -type f -name '*.so' -print -quit)"
+
+      - name: Upload Android ARM64 build
+        uses: actions/upload-artifact@v4
+        with:
+          name: Scientist-Slaughterhouse-Android-ARM64
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
