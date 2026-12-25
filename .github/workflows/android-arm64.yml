@@ -1,5 +1,5 @@
 
-name: Build Scientist Slaughterhouse Android ARM64
+name: Build Scientist Slaughterhouse Server ARM64
 
 on:
   workflow_dispatch:
@@ -40,14 +40,9 @@ jobs:
           mkdir -p source
           unzip -q scientist-slaughterhouse-github-ready.zip -d source
           test -f source/CMakeLists.txt
+          echo "Source extracted successfully."
 
-      - name: Download FreeVGUI dependency
-        uses: actions/checkout@v4
-        with:
-          repository: FWGS/freevgui
-          path: source/freevgui
-
-      - name: Configure CMake
+      - name: Configure server-only build
         run: |
           cmake -S source -B build-android \
             -G Ninja \
@@ -56,21 +51,21 @@ jobs:
             -DANDROID_PLATFORM=android-21 \
             -DANDROID_STL=c++_shared \
             -DCMAKE_BUILD_TYPE=Debug \
-            -DBUILD_CLIENT=ON \
+            -DBUILD_CLIENT=OFF \
             -DBUILD_SERVER=ON \
             -D64BIT=ON
 
-      - name: Build
+      - name: Compile server library
         run: cmake --build build-android --parallel 2
 
-      - name: Install build output
+      - name: Install server library
         run: cmake --install build-android --prefix install-android
 
-      - name: Upload compiled libraries
+      - name: Upload server library
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: Scientist-Slaughterhouse-Android-ARM64
+          name: Scientist-Slaughterhouse-Server-ARM64
           path: install-android/
           if-no-files-found: error
 
@@ -78,6 +73,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: Scientist-Slaughterhouse-build-logs
-          path: build-android/
+          name: Scientist-Slaughterhouse-Server-Build-Logs
+          path: |
+            build-android/
           if-no-files-found: ignore
