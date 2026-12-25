@@ -39,9 +39,13 @@ jobs:
         run: |
           mkdir -p source
           unzip -q scientist-slaughterhouse-github-ready.zip -d source
-          echo "Extracted source files:"
-          ls -la source
           test -f source/CMakeLists.txt
+
+      - name: Download FreeVGUI dependency
+        uses: actions/checkout@v4
+        with:
+          repository: FWGS/freevgui
+          path: source/freevgui
 
       - name: Configure CMake
         run: |
@@ -75,6 +79,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Scientist-Slaughterhouse-build-logs
-          path: |
-            build-android/
+          path: build-android/
           if-no-files-found: ignore
